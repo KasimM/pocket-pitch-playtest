@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pocket Pitch: late-game test start</title>
+<style>
+body { margin: 0; padding: 24px 20px; font: 600 16px/1.45 system-ui, sans-serif; background: #EAF4EC; color: #24443A; }
+main { max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 24px; margin: 0; }
+p { margin: 0; }
+button { font: 800 17px system-ui, sans-serif; min-height: 54px; padding: 8px 14px; border-radius: 16px; border: 2px solid #24443A; background: #F79B45; color: #24443A; cursor: pointer; }
+button.quiet { background: #fff; }
+</style>
+</head>
+<body>
+<main>
+<h1>Late-game test start</h1>
+<p>For playtests only. It is not part of the game.</p>
+<button id="late">Start with a late-game club</button>
+<p>A Champions Tier club after about a month of play. It replaces the club in this browser.</p>
+<button id="later" class="quiet">Come back 6 hours later</button>
+<p>Moves the game's clock 6 hours ahead, as if you had closed the game and opened it again. Your club stays.</p>
+<button id="back" class="quiet">Back to the game</button>
+<p id="note" role="status"></p>
+</main>
+<script>
+// Only the game's own keys are touched: other pages can share this address.
+const SLOTS = ['pocketpitch.save.a', 'pocketpitch.save.b'], CLOCK = 'pp-test-clock', HOURS = 6;
+const go = () => location.replace('./index.html');
+// The same check as src/core/save.ts (FNV-1a).
+const checksum = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return h; };
+const say = (t) => { document.getElementById('note').textContent = t; };
+document.getElementById('late').onclick = async () => {
+  try {
+    const s = await (await fetch('./late-start.json')).json();
+    s.lastSeen = Date.now() - HOURS * 3600000;
+    const data = JSON.stringify(s);
+    localStorage.removeItem(CLOCK);
+    localStorage.removeItem(SLOTS[1]);
+    localStorage.setItem(SLOTS[0], JSON.stringify({ seq: 1, version: s.version, checksum: checksum(data), data }));
+    go();
+  } catch (e) { say('That did not work: ' + e.message); }
+};
+document.getElementById('later').onclick = () => {
+  if (!SLOTS.some((k) => localStorage.getItem(k))) return say('There is no club in this browser yet.');
+  localStorage.setItem(CLOCK, String((Number(localStorage.getItem(CLOCK)) || 0) + HOURS * 3600000));
+  go();
+};
+document.getElementById('back').onclick = go;
+</script>
+</body>
+</html>
